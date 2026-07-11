@@ -1,0 +1,317 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              String   @id @default(uuid())
+  fullName        String
+  email           String   @unique
+  passwordHash    String
+  avatarUrl       String?
+  jobTitle        String?
+  department      String?
+  employeeType    String   @default("Employee")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Org-chart self-relation
+  managerId       String?
+  manager         User?    @relation("OrgHierarchy", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports   User[]   @relation("OrgHierarchy")
+
+  ownedWorkspaces      Workspace[]            @relation("WorkspaceOwner")
+  workspaceMemberships WorkspaceMembership[]
+  createdTasks         Task[]                 @relation("TaskCreator")
+  assignedTasks        TaskAssignee[]
+  comments             Comment[]
+  activityLog          ActivityLog[]          @relation("ActivityLogs")
+  createdChecklists    Checklist[]
+  completedItems       ChecklistItem[]        @relation("CompletedBy")
+  checklistAssignments ChecklistAssignee[]
+  timeEntries          TimeEntry[]
+  attendanceRecords    Attendance[]
+  createdTickets       Ticket[]     @relation("TicketCreator")
+  assignedTickets      Ticket[]     @relation("TicketAssignee")
+  leaderboardEntries   LeaderboardEntry[]
+  notifications        Notification[]
+}
+
+model Workspace {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner   User     @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  ownerId String
+  members WorkspaceMembership[]
+  spaces  Space[]
+  tags    Tag[]
+}
+
+model WorkspaceMembership {
+  joinedAt DateTime @default(now())
+  role     String   @default("MEMBER")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+
+  @@id([workspaceId, userId])
+}
+
+model Space {
+  id        String   @id @default(uuid())
+  name      String
+  icon      String   @default("Hash")
+  isPrivate Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  lists       List[]
+}
+
+model List {
+  id        String   @id @default(uuid())
+  name      String
+  colorCode String   @default("#6366f1")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  space   Space  @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  spaceId String
+  tasks   Task[]
+  customFields CustomField[]
+}
+
+model CustomField {
+  id   String @id @default(uuid())
+  name String
+  type String @default("TEXT")
+
+  list   List   @relation(fields: [listId], references: [id], onDelete: Cascade)
+  listId String
+  values CustomFieldValue[]
+}
+
+model CustomFieldValue {
+  id    String @id @default(uuid())
+  value String
+
+  task    Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId  String
+  field   CustomField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  fieldId String
+
+  @@unique([taskId, fieldId])
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  status      String    @default("TODO")
+  priority    String    @default("NONE")
+  startDate   DateTime?
+  dueDate     DateTime?
+  verificationStatus String @default("NOT_REQUIRED")
+  proofUrl     String?
+  rejectionReason String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  list      List          @relation(fields: [listId], references: [id], onDelete: Cascade)
+  listId    String
+  creator   User?         @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  creatorId String?
+  assignees TaskAssignee[]
+  tags      TaskTag[]
+  comments  Comment[]
+  activity  ActivityLog[]
+  customFieldValues CustomFieldValue[]
+  timeEntries TimeEntry[]
+}
+
+model TimeEntry {
+  id              String    @id @default(uuid())
+  startTime       DateTime
+  endTime         DateTime?
+  durationSeconds Int       @default(0)
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@index([userId, startTime])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  action    String
+  createdAt DateTime @default(now())
+
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId String
+  user   User   @relation("ActivityLogs", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+}
+
+model Tag {
+  id      String  @id @default(uuid())
+  name    String
+  color   String?
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspaceId String
+  tasks       TaskTag[]
+
+  @@unique([workspaceId, name])
+}
+
+model TaskTag {
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId String
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  tagId  String
+
+  @@id([taskId, tagId])
+}
+
+model TaskAssignee {
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@id([taskId, userId])
+}
+
+model Attendance {
+  id         String    @id @default(uuid())
+  userId     String
+  date       DateTime
+  clockIn    DateTime
+  clockOut   DateTime?
+  totalHours Float?
+  status     String    @default("PRESENT")
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model Ticket {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  status      String   @default("OPEN")
+  priority    String   @default("MEDIUM")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator   User  @relation("TicketCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  creatorId String
+  assignee  User? @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assigneeId String?
+}
+
+model LeaderboardEntry {
+  id             String   @id @default(uuid())
+  userId         String
+  score          Int      @default(0)
+  tasksCompleted Int      @default(0)
+  totalHours     Float    @default(0)
+  period         String   @default("WEEKLY")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, period])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task            Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId          String
+  author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId        String
+  parent          Comment?  @relation("ThreadedComments", fields: [parentCommentId], references: [id], onDelete: Cascade)
+  parentCommentId String?
+  replies         Comment[] @relation("ThreadedComments")
+}
+
+model Checklist {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  status      String   @default("Active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy   User              @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdById String
+  assignees   ChecklistAssignee[]
+  items       ChecklistItem[]
+}
+
+model ChecklistItem {
+  id          String    @id @default(uuid())
+  taskText    String
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+  position    Int       @default(0)
+  priority    String    @default("Medium")
+
+  checklist   Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  checklistId String
+  completedBy User?     @relation("CompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  completedById String?
+}
+
+model ChecklistAssignee {
+  checklist   Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  checklistId String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      String
+
+  @@id([checklistId, userId])
+}
+
+model ChecklistTemplate {
+  id        String   @id @default(uuid())
+  name      String
+  structure String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  type        String   @default("info")
+  title       String
+  description String
+  link        String?
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@index([userId, isRead])
+}

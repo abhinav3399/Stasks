@@ -1,0 +1,14 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ---------------------------------------------------------------
+// NOTE: This schema is kept as a REFERENCE COPY.
+// The single source of truth is: apps/api/prisma/schema.prisma
+// Run `pnpm db:push` from apps/api/ to apply changes.
+// ---------------------------------------------------------------
