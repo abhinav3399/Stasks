@@ -118,9 +118,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   initialized: false,
   currentUser: {
     id: 'user-1',
-    name: 'Dr. Ankur Singhal',
-    initials: 'AS',
-    email: 'ankur@stasks.com',
+    name: 'Alex Turner',
+    initials: 'AT',
+    email: 'alex@stasks.io',
     role: 'Owner',
   },
   tasks: seedTasks(),
@@ -223,7 +223,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   verifyTask: (taskId) => {
     set((s) => {
       const task = s.tasks.find((t) => t.id === taskId);
-      const verifierName = task?.assignee || 'Dr. Ankur';
+      const verifierName = task?.assignee || 'Alex';
       const scoreIncrement = 10;
       return {
         tasks: s.tasks.map((t) =>

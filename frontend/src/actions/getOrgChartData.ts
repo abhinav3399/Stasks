@@ -36,7 +36,7 @@ const departmentColors: Record<string, string> = {
 };
 
 const fallbackEmployees: OrgChartEmployee[] = [
-  { id: '1', name: 'Ankur Singhal', jobTitle: 'Managing Director', department: 'Admin', employeeType: 'Owner', managerId: null, avatarUrl: '', children: [] },
+  { id: '1', name: 'Alex Turner', jobTitle: 'CEO & Founder', department: 'Admin', employeeType: 'Owner', managerId: null, avatarUrl: '', children: [] },
   { id: '2', name: 'Sabiya M', jobTitle: 'Account Manager', department: 'Account', employeeType: 'Employee', managerId: '1', avatarUrl: '', children: [] },
   { id: '3', name: 'Pratiksha N', jobTitle: 'Account Manager', department: 'Accounts', employeeType: 'Employee', managerId: '1', avatarUrl: '', children: [] },
   { id: '4', name: 'Chetan G', jobTitle: 'Admin Lead', department: 'Admin', employeeType: 'Employee', managerId: '1', avatarUrl: '', children: [] },
